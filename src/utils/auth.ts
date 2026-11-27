@@ -238,66 +238,8 @@ export interface LeaderboardEntry {
   isTopPerformer: boolean
 }
 
-// Alunos de exemplo para inspirar a comunidade e preencher o ranking
-const SAMPLE_COMMUNITY_STUDENTS: Partial<UserProfile>[] = [
-  {
-    id: "sample_sarah",
-    name: "Sarah Jenkins",
-    avatar: "👑",
-    xp: 3450,
-    streak: 18,
-    completedWordIds: { Daily: Array.from({ length: 48 }, (_, i) => i + 1), Travel: Array.from({ length: 42 }, (_, i) => i + 1) },
-  },
-  {
-    id: "sample_pedro",
-    name: "Pedro Henrique",
-    avatar: "🚀",
-    xp: 2120,
-    streak: 12,
-    completedWordIds: { Tech: Array.from({ length: 45 }, (_, i) => i + 1), Work: Array.from({ length: 35 }, (_, i) => i + 1) },
-  },
-  {
-    id: "sample_elena",
-    name: "Elena Rostova",
-    avatar: "💎",
-    xp: 1560,
-    streak: 8,
-    completedWordIds: { Food: Array.from({ length: 38 }, (_, i) => i + 1) },
-  },
-  {
-    id: "sample_lucas",
-    name: "Lucas Mendes",
-    avatar: "⚡",
-    xp: 890,
-    streak: 5,
-    completedWordIds: { Verbs: Array.from({ length: 30 }, (_, i) => i + 1) },
-  },
-]
-
 export function getLeaderboard(currentUser: UserProfile): LeaderboardEntry[] {
-  const localUsers = getAllUsers()
-  
-  // Combina usuários locais com alunos da comunidade
-  const combinedMap = new Map<string, { user: UserProfile; isSample: boolean }>()
-  
-  localUsers.forEach((u) => {
-    combinedMap.set(u.id, { user: u, isSample: false })
-  })
-
-  // Adiciona os alunos modelo se não houver conflito de ID
-  SAMPLE_COMMUNITY_STUDENTS.forEach((sample) => {
-    if (!combinedMap.has(sample.id!)) {
-      const sampleUser = createDefaultUser(sample.name!, sample.avatar || "🌟", false)
-      sampleUser.id = sample.id!
-      sampleUser.xp = sample.xp || 0
-      sampleUser.streak = sample.streak || 0
-      sampleUser.completedWordIds = sample.completedWordIds || {}
-      sampleUser.level = calculateLevel(sampleUser.xp).level
-      combinedMap.set(sample.id!, { user: sampleUser, isSample: true })
-    }
-  })
-
-  const rawList = Array.from(combinedMap.values()).map(({ user }) => {
+  const rawList = getAllUsers().map((user) => {
     const totalWords = Object.values(user.completedWordIds).reduce(
       (acc, list) => acc + list.length,
       0
