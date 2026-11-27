@@ -1,4 +1,3 @@
-import { Moon, Sun } from "lucide-react"
 import styles from "./styles.module.css"
 
 interface ThemeToggleProps {
@@ -19,12 +18,15 @@ export function ThemeToggle({ isDark, onToggle, showLabel = false }: ThemeToggle
         type="button"
         role="switch"
         aria-checked={isDark}
-        aria-label={isDark ? "Mudar para Modo Claro" : "Mudar para Modo Escuro"}
-        className={styles.toggle}
+        className={`${styles.toggle} ${isDark ? styles.toggleDark : styles.toggleLight}`}
         onClick={onToggle}
         title={isDark ? "Mudar para Modo Claro" : "Mudar para Modo Escuro"}
       >
-        {isDark ? <Moon size={17} strokeWidth={1.75} /> : <Sun size={17} strokeWidth={1.75} />}
+        <span className={styles.trackIcon}>☀️</span>
+        <span className={styles.trackIcon}>🌙</span>
+        <div className={`${styles.thumb} ${isDark ? styles.thumbDark : styles.thumbLight}`}>
+          {isDark ? "🌙" : "☀️"}
+        </div>
       </button>
     </div>
   )

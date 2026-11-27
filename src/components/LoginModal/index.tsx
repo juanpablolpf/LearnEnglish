@@ -1,8 +1,6 @@
 import { useState } from "react"
-import { ArrowRight, Plus, X } from "lucide-react"
-import type { UserProfile } from "../../types"
-import { getAllUsers, loginAsUser, registerNewUser, calculateLevel } from "../../utils/auth"
-import { Avatar } from "../Avatar"
+import type { UserProfile, AvatarId } from "../../types"
+import { AVAILABLE_AVATARS, getAllUsers, loginAsUser, registerNewUser, calculateLevel } from "../../utils/auth"
 import styles from "./styles.module.css"
 
 type Props = {
@@ -15,6 +13,7 @@ type Props = {
 export function LoginModal({ isOpen, currentUser, onClose, onUserChanged }: Props) {
   const [tab, setTab] = useState<"switch" | "create">("switch")
   const [name, setName] = useState("")
+  const [selectedAvatar, setSelectedAvatar] = useState<AvatarId>("🦁")
   const [error, setError] = useState("")
 
   if (!isOpen) return null
@@ -30,11 +29,11 @@ export function LoginModal({ isOpen, currentUser, onClose, onUserChanged }: Prop
   function handleCreate(e: React.FormEvent) {
     e.preventDefault()
     if (!name.trim()) {
-      setError("Digite o nome do aluno.")
+      setError("Por favor, digite o nome do aluno.")
       return
     }
     setError("")
-    const created = registerNewUser(name.trim())
+    const created = registerNewUser(name.trim(), selectedAvatar)
     onUserChanged(created)
     setName("")
     onClose()
@@ -42,17 +41,14 @@ export function LoginModal({ isOpen, currentUser, onClose, onUserChanged }: Prop
 
   return (
     <div className={styles.overlay} onClick={onClose}>
-      <div
-        className={styles.modal}
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="login-title"
-      >
+      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.header}>
-          <h2 className={`title-display ${styles.title}`} id="login-title">Área do aluno</h2>
-          <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Fechar">
-            <X size={17} strokeWidth={1.75} aria-hidden="true" />
+          <div className={styles.headerTitle}>
+            <span className={styles.headerIcon}>🎓</span>
+            <h2>Área do Aluno</h2>
+          </div>
+          <button type="button" className={styles.closeBtn} onClick={onClose}>
+            ✕
           </button>
         </div>
 
@@ -62,21 +58,21 @@ export function LoginModal({ isOpen, currentUser, onClose, onUserChanged }: Prop
             className={`${styles.tabBtn} ${tab === "switch" ? styles.activeTab : ""}`}
             onClick={() => setTab("switch")}
           >
-            Trocar de aluno ({allUsers.length})
+            👥 Trocar de Aluno ({allUsers.length})
           </button>
           <button
             type="button"
             className={`${styles.tabBtn} ${tab === "create" ? styles.activeTab : ""}`}
             onClick={() => setTab("create")}
           >
-            Novo aluno
+            ➕ Novo Aluno
           </button>
         </div>
 
         {tab === "switch" ? (
           <div className={styles.switchSection}>
             <p className={styles.sectionDesc}>
-              Escolha o seu perfil para continuar de onde parou.
+              Selecione seu perfil para continuar de onde parou ou adicione um novo:
             </p>
 
             <div className={styles.usersList}>
@@ -89,28 +85,32 @@ export function LoginModal({ isOpen, currentUser, onClose, onUserChanged }: Prop
                 )
 
                 return (
-                  <button
+                  <div
                     key={user.id}
-                    type="button"
                     className={`${styles.userCard} ${isSelected ? styles.selectedCard : ""}`}
                     onClick={() => handleSwitch(user.id)}
                   >
-                    <Avatar name={user.name} size={38} />
-                    <span className={styles.userInfo}>
-                      <span className={styles.userNameRow}>
+                    <div className={styles.userAvatar}>{user.avatar}</div>
+                    <div className={styles.userInfo}>
+                      <div className={styles.userNameRow}>
                         <strong>{user.name}</strong>
                         {isSelected && <span className={styles.currentBadge}>Ativo</span>}
-                      </span>
+                      </div>
                       <span className={styles.userStats}>
-                        Nível {levelInfo.level}, {levelInfo.title}. {user.streak} de ofensiva, {totalWords} palavras
+                        ⭐ Nível {levelInfo.level} ({levelInfo.title}) • 🔥 {user.streak} streak • 📚 {totalWords} palavras
                       </span>
-                    </span>
-                    <span className={styles.selectBtn}>
-                      {isSelected ? "Selecionado" : (
-                        <>Entrar <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" /></>
-                      )}
-                    </span>
-                  </button>
+                    </div>
+                    <button
+                      type="button"
+                      className={styles.selectBtn}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleSwitch(user.id)
+                      }}
+                    >
+                      {isSelected ? "Selecionado" : "Entrar →"}
+                    </button>
+                  </div>
                 )
               })}
             </div>
@@ -120,24 +120,22 @@ export function LoginModal({ isOpen, currentUser, onClose, onUserChanged }: Prop
               className={styles.newAccountPrompt}
               onClick={() => setTab("create")}
             >
-              <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
-              Criar perfil para outro aluno
+              + Criar Perfil para Outro Aluno
             </button>
           </div>
         ) : (
           <form onSubmit={handleCreate} className={styles.createForm}>
             <p className={styles.sectionDesc}>
-              Crie um perfil para salvar o seu XP, a sua ofensiva e a sua posição no ranking.
+              Crie seu perfil personalizado para salvar seu XP, ofensiva e posição no ranking:
             </p>
 
-            {error && <div className={styles.errorBanner} role="alert">{error}</div>}
+            {error && <div className={styles.errorBanner}>{error}</div>}
 
             <div className={styles.formGroup}>
-              <label className={styles.label} htmlFor="new-student-name">Nome do aluno</label>
+              <label className={styles.label}>Nome do Aluno:</label>
               <input
-                id="new-student-name"
                 type="text"
-                placeholder="Ex: Maria"
+                placeholder="Ex: João Paulo, Maria, Lucas..."
                 className={styles.textInput}
                 value={name}
                 onChange={(e) => {
@@ -149,6 +147,26 @@ export function LoginModal({ isOpen, currentUser, onClose, onUserChanged }: Prop
               />
             </div>
 
+            <div className={styles.formGroup}>
+              <label className={styles.label}>Escolha seu Avatar:</label>
+              <div className={styles.avatarGrid}>
+                {AVAILABLE_AVATARS.map((av) => (
+                  <button
+                    key={av.id}
+                    type="button"
+                    className={`${styles.avatarOption} ${
+                      selectedAvatar === av.id ? styles.selectedAvatar : ""
+                    }`}
+                    onClick={() => setSelectedAvatar(av.id)}
+                    title={av.name}
+                  >
+                    <span className={styles.avatarEmoji}>{av.id}</span>
+                    <span className={styles.avatarLabel}>{av.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className={styles.actionsRow}>
               <button
                 type="button"
@@ -158,7 +176,7 @@ export function LoginModal({ isOpen, currentUser, onClose, onUserChanged }: Prop
                 Voltar
               </button>
               <button type="submit" className={styles.submitBtn}>
-                Criar e entrar
+                Cadastrar e Entrar 🚀
               </button>
             </div>
           </form>

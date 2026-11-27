@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from "react"
 import type { Challenge } from "../../types"
 import { speakWord } from "../../utils/speech"
 import { sounds } from "../../utils/soundEffects"
-import { ArrowLeft, ArrowRight, Check, Flame, Trophy, Volume2, X } from "lucide-react"
 import styles from "./styles.module.css"
 
 type Props = {
@@ -59,19 +58,17 @@ export function Quiz({
   if (!currentChallenge) {
     return (
       <div className={styles.endContainer}>
-        <span className={styles.endIcon} aria-hidden="true">
-          <Trophy size={22} strokeWidth={1.75} />
-        </span>
-        <h2 className={`title-display ${styles.endTitle}`}>Quiz finalizado</h2>
+        <span className={styles.endIcon}>🏆</span>
+        <h2 className={styles.endTitle}>Quiz Finalizado!</h2>
         <div className={styles.endScoreBox}>
           <span className={styles.scoreVal}>{score} / {words.length}</span>
-          <span className={styles.scoreLbl}>Acertos</span>
+          <span className={styles.scoreLbl}>Acertos Totais</span>
         </div>
         <p className={styles.endText}>
-          Você praticou o vocabulário e ganhou pontos para o ranking.
+          Excelente desempenho! Você praticou seu vocabulário e ganhou pontos para o seu ranking!
         </p>
         <button type="button" className={styles.backBtnLarge} onClick={onBack}>
-          Voltar ao menu
+          Voltar ao Menu
         </button>
       </div>
     )
@@ -106,15 +103,11 @@ export function Quiz({
       {/* Top Header */}
       <div className={styles.topRow}>
         <button type="button" className={styles.backBtn} onClick={onBack}>
-          <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
-          Voltar
+          ← Voltar
         </button>
         <div className={styles.metaRow}>
           <span className={styles.themeName}>{themeTitle}</span>
-          <span className={styles.streakPill} title="Acertos seguidos">
-            <Flame size={14} strokeWidth={1.75} aria-hidden="true" />
-            {streak}
-          </span>
+          <span className={styles.streakPill}>🔥 {streak}</span>
           <span className={styles.counter}>
             Questão {index + 1} de {words.length}
           </span>
@@ -136,8 +129,7 @@ export function Quiz({
             onClick={() => speakWord(currentChallenge.word)}
             title="Ouvir novamente"
           >
-            <Volume2 size={16} strokeWidth={1.75} aria-hidden="true" />
-            Ouvir áudio
+            🔊 Ouvir Áudio
           </button>
         </div>
 
@@ -177,19 +169,17 @@ export function Quiz({
           <div className={styles.feedbackSection}>
             {selectedOption === currentChallenge.tip ? (
               <div className={styles.correctFeedback}>
-                <Check size={16} strokeWidth={2} aria-hidden="true" />
-                <span>Resposta certa (+20 XP)</span>
+                <span>✅ Resposta Correta! (+20 XP)</span>
               </div>
             ) : (
               <div className={styles.wrongFeedback}>
-                <X size={16} strokeWidth={2} aria-hidden="true" />
-                <span>Resposta errada. A certa era <strong>{currentChallenge.tip}</strong></span>
+                <span>❌ Resposta Incorreta! A resposta era: <strong>{currentChallenge.tip}</strong></span>
               </div>
             )}
 
             {currentChallenge.example && (
               <div className={styles.exampleSentence}>
-                <p className={styles.exampleEn}>"{currentChallenge.example}"</p>
+                <p>💬 <strong>"{currentChallenge.example}"</strong></p>
                 {currentChallenge.examplePt && <p className={styles.examplePt}>"{currentChallenge.examplePt}"</p>}
               </div>
             )}
@@ -200,8 +190,7 @@ export function Quiz({
               onClick={handleNextQuestion}
               autoFocus
             >
-              Próxima questão
-              <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
+              Próxima Questão →
             </button>
           </div>
         )}

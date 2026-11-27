@@ -1,50 +1,80 @@
-import { Flame, Heart, RotateCcw } from "lucide-react"
+import logo from "../../assets/logo.png"
+import restart from "../../assets/restart.svg"
+import { ThemeToggle } from "../ThemeToggle"
 import styles from "./styles.module.css"
 
 type Props = {
   lives: number
   maxLives: number
   streak: number
+  soundEnabled: boolean
+  isDark: boolean
+  onToggleSound: () => void
+  onToggleTheme: () => void
   onRestart: () => void
 }
 
-// Tema e som não aparecem aqui porque já ficam no topo do app
-export function Header({ lives, maxLives, streak, onRestart }: Props) {
+export function Header({
+  lives,
+  maxLives,
+  streak,
+  soundEnabled,
+  isDark,
+  onToggleSound,
+  onToggleTheme,
+  onRestart,
+}: Props) {
   return (
-    <header className={styles.statsBar}>
-      <div className={styles.livesWrapper}>
-        <span className={styles.livesLabel}>Vidas</span>
-        <div className={styles.hearts} aria-label={`${lives} de ${maxLives} vidas`}>
-          {Array.from({ length: maxLives }).map((_, i) => (
-            <Heart
-              key={i}
-              size={17}
-              strokeWidth={1.75}
-              aria-hidden="true"
-              className={i < lives ? styles.heartActive : styles.heartLost}
-            />
-          ))}
+    <div className={styles.container}>
+      <div className={styles.topRow}>
+        <img src={logo} alt="Logo" className={styles.logo} />
+
+        <div className={styles.controls}>
+          <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
+
+          <button
+            type="button"
+            className={styles.iconBtn}
+            onClick={onToggleSound}
+            title={soundEnabled ? "Desativar efeitos sonoros" : "Ativar efeitos sonoros"}
+          >
+            {soundEnabled ? "🔊" : "🔇"}
+          </button>
+
+          <button
+            type="button"
+            className={styles.iconBtn}
+            onClick={onRestart}
+            title="Reiniciar jogo"
+          >
+            <img src={restart} alt="Ícone de reiniciar" />
+          </button>
         </div>
       </div>
 
-      <div className={styles.right}>
-        {streak > 0 && (
-          <span className={styles.streakTag} title="Sequência de acertos">
-            <Flame size={15} strokeWidth={1.75} aria-hidden="true" />
-            <strong>{streak}</strong>
-          </span>
-        )}
+      <header className={styles.statsBar}>
+        {/* Vidas / Tentativas */}
+        <div className={styles.livesWrapper}>
+          <span className={styles.livesLabel}>Vidas:</span>
+          <div className={styles.hearts}>
+            {Array.from({ length: maxLives }).map((_, i) => (
+              <span
+                key={i}
+                className={`${styles.heart} ${i < lives ? styles.heartActive : styles.heartLost}`}
+              >
+                ❤️
+              </span>
+            ))}
+          </div>
+        </div>
 
-        <button
-          type="button"
-          className={styles.iconBtn}
-          onClick={onRestart}
-          title="Reiniciar jogo"
-          aria-label="Reiniciar jogo"
-        >
-          <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-      </div>
-    </header>
+        {/* Streak */}
+        {streak > 0 && (
+          <div className={styles.streakTag}>
+            🔥 <strong>{streak}</strong>
+          </div>
+        )}
+      </header>
+    </div>
   )
 }

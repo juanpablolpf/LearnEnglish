@@ -1,10 +1,12 @@
-import type { LucideIcon } from "lucide-react"
 import type { Challenge } from "./index"
+
+export type AvatarId = "🦁" | "🦊" | "🦉" | "🚀" | "👑" | "⚡" | "💎" | "🌟" | "🐱" | "🧙"
 
 export interface UserProfile {
   id: string
   name: string
   email?: string
+  avatar: AvatarId
   xp: number
   level: number
   dailyGoal: number // target words per day (e.g. 10)
@@ -19,14 +21,13 @@ export interface UserProfile {
   darkMode: boolean
   isGuest: boolean
   dicasRestantes: number // quantas vezes ainda pode revelar a frase de exemplo em inglês
-  isPro: boolean // desbloqueou a versão completa (todos os temas + dicas ilimitadas) com um código de acesso
 }
 
 export interface Achievement {
   id: string
   title: string
   description: string
-  icon: LucideIcon
+  icon: string
   requiredCount: number
   category: "words" | "streak" | "xp" | "quiz" | "speech" | "flashcards"
   xpReward: number

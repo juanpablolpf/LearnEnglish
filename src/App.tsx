@@ -1,10 +1,8 @@
 import styles from "./app.module.css"
 import { useEffect, useState, useRef, useCallback } from "react"
-import { ArrowLeft, Search, Shuffle, Target, X } from "lucide-react"
 
 import { THEME_DATA } from "./data/themeData"
 import { ofuscarExemplo } from "./utils/exampleHint"
-import { FREE_THEME_KEYS } from "./utils/license"
 
 import type { Challenge, GameStatus, LettersUsedProps, UserProfile, MainTab, StudyMode } from "./types"
 
@@ -38,17 +36,10 @@ import {
   recordLearnedWord,
   recordFailedWord,
   usarDica,
-  unlockPro,
 } from "./utils/auth"
+import logo from "./assets/logo.png"
 
 const MAX_LIVES = 6
-
-// Fora do componente para manter a mesma referência entre renders:
-// o quiz sorteia as opções de novo sempre que a lista muda
-const allAvailableWords = Object.values(THEME_DATA).flatMap((t) => t.words)
-const freeWords = Object.entries(THEME_DATA)
-  .filter(([key]) => FREE_THEME_KEYS.includes(key))
-  .flatMap(([, data]) => data.words)
 
 export default function App() {
   // Estado do Usuário e Gamificação
@@ -125,40 +116,13 @@ export default function App() {
     setUser(updated)
   }
 
-  async function handleUnlockPro(code: string): Promise<boolean> {
-    const { valid, user: updated } = await unlockPro(code)
-    setUser(updated)
-    if (valid) {
-      triggerToast({
-        type: "unlocked",
-        title: "Versão completa desbloqueada",
-        subtitle: "Todos os temas e as dicas ilimitadas já estão liberados.",
-      })
-    }
-    return valid
-  }
-
-  // Quem não comprou a versão completa só mistura os temas gratuitos
-  const unlockedWordsPool = user.isPro ? allAvailableWords : freeWords
-
-  function isThemeLocked(themeKey: string): boolean {
-    return !user.isPro && !FREE_THEME_KEYS.includes(themeKey)
-  }
+  // Todas as palavras reunidas para o modo misto e geração do quiz
+  const allAvailableWords = Object.values(THEME_DATA).flatMap((t) => t.words)
 
   // Iniciar tema comum com um modo específico
   function handleStartTheme(themeKey: string, mode: StudyMode = "hangman") {
     const theme = THEME_DATA[themeKey]
     if (!theme) return
-
-    if (isThemeLocked(themeKey)) {
-      triggerToast({
-        type: "locked",
-        title: theme.title,
-        subtitle: "Esse tema faz parte da versão completa. Desbloqueie em Meu Perfil.",
-      })
-      setMainTab("profile")
-      return
-    }
 
     setSelectedTheme(themeKey)
     setThemeDisplayName(theme.title)
@@ -167,12 +131,12 @@ export default function App() {
     startNewThemeSession(shuffled)
   }
 
-  // Iniciar modo misto (todas as palavras já desbloqueadas)
+  // Iniciar modo misto (todas as 800+ palavras)
   function handleSelectMixMode(mode: StudyMode = "hangman") {
     setSelectedTheme("MIX")
-    setThemeDisplayName(user.isPro ? "Todas as palavras" : "Palavras grátis")
+    setThemeDisplayName("Todas as Palavras 🎲")
     setActiveStudyMode(mode)
-    const shuffled = shuffleArray(unlockedWordsPool)
+    const shuffled = shuffleArray(allAvailableWords)
     startNewThemeSession(shuffled)
   }
 
@@ -180,7 +144,7 @@ export default function App() {
   function handleSelectReviewMode(mode: StudyMode = "hangman") {
     if (user.difficultWords.length === 0) return
     setSelectedTheme("REVIEW")
-    setThemeDisplayName("Revisão das palavras difíceis")
+    setThemeDisplayName("Revisão de Dificuldades 🎯")
     setActiveStudyMode(mode)
     const shuffled = shuffleArray(user.difficultWords)
     startNewThemeSession(shuffled)
@@ -238,8 +202,9 @@ export default function App() {
     if (leveledUp) {
       triggerToast({
         type: "levelup",
-        title: `Você chegou ao nível ${updatedUser.level}`,
-        subtitle: "Continue estudando para desbloquear novos títulos e subir no ranking.",
+        title: `Parabéns! Você alcançou o Nível ${updatedUser.level}!`,
+        subtitle: "Continue estudando para desbloquear novos títulos e liderar o ranking.",
+        icon: "🚀",
       })
     }
 
@@ -248,7 +213,8 @@ export default function App() {
         triggerToast({
           type: "achievement",
           title: achTitle,
-          subtitle: "Você desbloqueou uma conquista e ganhou XP bônus.",
+          subtitle: "Você desbloqueou uma nova conquista e ganhou XP bônus!",
+          icon: "🏆",
         })
       })
     }
@@ -436,8 +402,7 @@ export default function App() {
                   className={styles.backBtn}
                   onClick={() => setSelectedTheme(null)}
                 >
-                  <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
-                  Voltar aos temas
+                  ← Voltar aos Temas
                 </button>
 
                 <span className={styles.themeBadge}>{themeDisplayName}</span>
@@ -447,13 +412,18 @@ export default function App() {
                 lives={livesLeft}
                 maxLives={MAX_LIVES}
                 streak={user.streak}
+                soundEnabled={user.soundEnabled}
+                isDark={user.darkMode}
+                onToggleSound={handleToggleSound}
+                onToggleTheme={handleToggleTheme}
                 onRestart={handleRestartGame}
               />
 
               <Tip
                 tip={challenge.tip}
+                themeName={themeDisplayName}
                 exampleHint={ofuscarExemplo(challenge.example, challenge.word)}
-                dicasRestantes={user.isPro ? Infinity : user.dicasRestantes}
+                dicasRestantes={user.dicasRestantes}
                 onUsarDica={handleUsarDica}
               />
 
@@ -504,8 +474,8 @@ export default function App() {
               {/* Campo de Palpite & Teclado Virtual */}
               <div className={styles.guessSection}>
                 <div className={styles.guessLabel}>
-                  <span>Seu palpite</span>
-                  <span className={styles.keyboardHint}>Digite no teclado físico ou no virtual</span>
+                  <span>Seu Palpite</span>
+                  <span className={styles.keyboardHint}>💡 Digite no teclado físico ou virtual</span>
                 </div>
 
                 <div className={styles.guessControls}>
@@ -593,41 +563,35 @@ export default function App() {
         {mainTab === "learn" && (
           <>
             <div className={styles.themeHeader}>
-              <div className={styles.spotlight} aria-hidden="true" />
-              <h1 className={`title-display ${styles.themeTitle}`}>Aprenda inglês por temas</h1>
-              <div className={styles.titleShadow} aria-hidden="true" />
+              <img src={logo} alt="Learn English Logo" className={styles.themeHeroLogo} />
+              <h1 className={styles.themeTitle}>Aprenda Inglês por Temas</h1>
               <p className={styles.themeSubtitle}>
                 {allAvailableWords.length} palavras em 16 categorias com fonética nativa e frases
               </p>
-              {!user.isPro && (
-                <p className={styles.themeSubtitlePro}>
-                  {FREE_THEME_KEYS.length} temas grátis para experimentar. Os outros fazem parte da versão completa.
-                </p>
-              )}
             </div>
 
             {/* Estatísticas Rápidas */}
             <div className={styles.statsSummary}>
               <div className={styles.statBox}>
-                <span className={`${styles.statValue} ${styles.statStreak}`}>{user.streak}</span>
-                <span className={styles.statLabel}>Ofensiva atual</span>
+                <span className={styles.statValue}>🔥 {user.streak}</span>
+                <span className={styles.statLabel}>Ofensiva Atual</span>
               </div>
               <div className={styles.statBox}>
-                <span className={`${styles.statValue} ${styles.statXp}`}>{user.xp}</span>
-                <span className={styles.statLabel}>XP total</span>
+                <span className={styles.statValue}>⚡ {user.xp}</span>
+                <span className={styles.statLabel}>XP Total</span>
               </div>
               <div className={styles.statBox}>
-                <span className={`${styles.statValue} ${styles.statWords}`}>{totalLearned}</span>
-                <span className={styles.statLabel}>Palavras dominadas</span>
+                <span className={styles.statValue}>📚 {totalLearned}</span>
+                <span className={styles.statLabel}>Palavras Dominadas</span>
               </div>
             </div>
 
             {/* Barra de Pesquisa de Temas */}
             <div className={styles.searchFilterBar}>
-              <Search className={styles.searchIcon} size={17} strokeWidth={1.75} aria-hidden="true" />
+              <span className={styles.searchIcon}>🔍</span>
               <input
                 type="text"
-                placeholder="Pesquisar tema ou palavra"
+                placeholder="Pesquisar tema ou palavra (ex: Verbos, Viagens, Compras...)"
                 className={styles.searchInput}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -637,9 +601,8 @@ export default function App() {
                   type="button"
                   className={styles.clearSearchBtn}
                   onClick={() => setSearchQuery("")}
-                  aria-label="Limpar pesquisa"
                 >
-                  <X size={16} aria-hidden="true" />
+                  ✕
                 </button>
               )}
             </div>
@@ -648,17 +611,14 @@ export default function App() {
             <div className={styles.themesList}>
               {filteredThemes.map(([key, data]) => {
                 const completedCount = (user.completedWordIds[key] || []).length
-                const ThemeIcon = data.icon
                 return (
                   <ThemeCard
                     key={key}
                     title={data.title}
-                    icon={<ThemeIcon size={19} strokeWidth={1.6} />}
-                    accent={data.color}
+                    icon={data.icon}
                     description={data.desc}
                     totalWords={data.words.length}
                     completedWords={completedCount}
-                    isLocked={isThemeLocked(key)}
                     onClick={() => handleStartTheme(key, "hangman")}
                   />
                 )
@@ -668,7 +628,7 @@ export default function App() {
               {user.difficultWords.length > 0 && !searchQuery && (
                 <ThemeCard
                   title="Revisar Palavras Difíceis"
-                  icon={<Target size={19} strokeWidth={1.6} />}
+                  icon="🎯"
                   description="Treine novamente as palavras que você errou"
                   totalWords={user.difficultWords.length}
                   completedWords={0}
@@ -681,12 +641,7 @@ export default function App() {
             {/* Ações Rápidas */}
             <div className={styles.quickActions}>
               <Button
-                icon={<Shuffle size={17} strokeWidth={1.75} />}
-                title={
-                  user.isPro
-                    ? `Modo misto, com as ${allAvailableWords.length} palavras`
-                    : `Modo misto, com as ${unlockedWordsPool.length} palavras grátis`
-                }
+                title={`🎲 Modo Misto (Misturar Todas as ${allAvailableWords.length} Palavras)`}
                 variant="outline"
                 onClick={() => handleSelectMixMode("hangman")}
               />
@@ -697,7 +652,7 @@ export default function App() {
         {/* ABA 2: PRATICAR (HUB DE MODOS DE ESTUDO) */}
         {mainTab === "practice" && (
           <PracticeHub
-            totalWords={unlockedWordsPool.length}
+            totalWords={allAvailableWords.length}
             difficultWordsCount={user.difficultWords.length}
             onSelectMode={(mode) => {
               handleSelectMixMode(mode)
@@ -731,7 +686,6 @@ export default function App() {
             user={user}
             onUserUpdated={setUser}
             onOpenLogin={() => setIsLoginModalOpen(true)}
-            onUnlockPro={handleUnlockPro}
           />
         )}
       </main>
